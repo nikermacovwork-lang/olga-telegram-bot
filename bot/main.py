@@ -21,6 +21,18 @@ async def scheduler_loop(funnel: Funnel, interval: float):
         await asyncio.sleep(interval)
 
 
+async def sync_profile(bot: Bot, texts: dict):
+    """Описание бота из texts.yaml → Telegram (чтобы не настраивать вручную в @BotFather)."""
+    profile = texts.get("profile") or {}
+    try:
+        if profile.get("description"):
+            await bot.set_my_description(profile["description"].strip()[:512])
+        if profile.get("short_description"):
+            await bot.set_my_short_description(profile["short_description"].strip()[:120])
+    except Exception:  # noqa: BLE001 — оформление не должно мешать запуску
+        log.exception("cannot update bot profile")
+
+
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_config()
@@ -34,7 +46,9 @@ async def main():
     db = DB(cfg.db_path)
     await db.connect()
     bot = Bot(cfg.bot_token)
-    funnel = Funnel(bot, db, cfg, load_texts(cfg.texts_path))
+    texts = load_texts(cfg.texts_path)
+    funnel = Funnel(bot, db, cfg, texts)
+    await sync_profile(bot, texts)
     dp = Dispatcher()
     dp.include_router(build_router(funnel))
 
