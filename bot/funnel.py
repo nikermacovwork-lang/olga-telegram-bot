@@ -85,13 +85,24 @@ class Funnel:
         funnel, source = parse_payload(payload, self.cfg.default_funnel)
         user = await self.db.get_user(user_id)
         if user and user["paid_at"]:
-            # купившим не продаём повторно — просто выдаём гайд
-            return await self.send_block(user_id, "common", "already_paid", self.cfg.guide_url or None)
+            # купившим не продаём гайд повторно — показываем меню
+            await self.db.log(user_id, user["funnel"], "menu")
+            return await self.send_menu(user_id, user["funnel"] or self.cfg.default_funnel)
         await self.db.upsert_user(user_id, username, first_name, funnel, source)
         await self.db.cancel_jobs(user_id)  # перезапуск воронки с начала
         await self.db.log(user_id, funnel, "start", source)
         next_action = "video" if funnel == "free" else "survey"
         await self.send_block(user_id, funnel, "welcome", cb(funnel, next_action))
+
+    async def send_menu(self, user_id: int, funnel: str):
+        block = self.texts["common"]["menu"]
+        buttons = []
+        if self.cfg.guide_url:
+            buttons.append((self.fmt(block["guide_button"]), self.cfg.guide_url))
+        buttons.append((self.fmt(block["upsell_button"]), cb(funnel, "upsell")))
+        if self.cfg.contact_url:
+            buttons.append((self.fmt(block["contact_button"]), self.cfg.contact_url))
+        await self.send(user_id, block["text"], buttons)
 
     # ── кнопки ──
     async def on_callback(self, user_id: int, data: str):

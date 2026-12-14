@@ -182,7 +182,11 @@ async def test_restart_and_paid_user(env):
     assert "ЧТО наносить" in bot.last()[1]
     await f.handle_paid(U)
     await f.start(U, None, "Маша", "free")
-    assert bot.last()[1].startswith("Гайд уже твой")
+    text, buttons = bot.last()[1], bot.last()[2]
+    assert text.startswith("С возвращением")
+    assert buttons == [("📖 Открыть гайд", "https://example.com/guide"),
+                       ("💄 Разбор косметички (2000 ₽)", "f:guide:upsell"),
+                       ("💌 Написать Оле", "https://t.me/olya")]
 
 
 async def test_link_payment_mode(env):
