@@ -35,6 +35,12 @@ def build_router(funnel: Funnel) -> Router:
     @r.callback_query(F.data.startswith("f:"))
     async def button(c: CallbackQuery):
         await c.answer()
+        # убираем кнопки у нажатого сообщения, чтобы шаг нельзя было пройти дважды
+        if c.message:
+            try:
+                await c.message.edit_reply_markup(reply_markup=None)
+            except Exception:  # noqa: BLE001 — сообщение могло устареть, это не страшно
+                pass
         await funnel.on_callback(c.from_user.id, c.data)
 
     # ── для Оли ──
