@@ -14,34 +14,32 @@ class Config:
     db_path: str = "data/bot.db"
     texts_path: str = "texts.yaml"
 
-    price: int = 790
-    upsell_price: int = 2000
+    guide_price: int = 790
+    review_price: int = 2000
 
-    # Воронка, если человек пришёл без метки (просто нажал «Старт»): "guide" или "free"
-    default_funnel: str = "guide"
+    # Материалы
+    lesson_video: str = ""       # видео урока: file_id (прислать видео боту от админа) или ссылка
+    guide_file: str = ""         # PDF гайда: file_id (прислать PDF боту от админа)
+    guide_url: str = ""          # или ссылка на гайд
+    contact_url: str = ""        # контакт Оли, например https://t.me/olya
+    guide_preview: list[str] = field(default_factory=list)  # фото обложки/разворотов для «Что внутри»
 
-    # Ссылки на материалы
-    guide_url: str = ""          # ссылка на сам гайд (выдаётся после оплаты)
-    free_video: str = ""         # file_id видео в Telegram или ссылка на видео
-    contact_url: str = ""        # куда писать Оле (например https://t.me/olya_username)
-    guide_preview: list[str] = field(default_factory=list)  # фото обложки/разворотов: file_id или ссылки
-
-    # Оплата: "test" — кнопка-имитация; "link" — внешняя страница оплаты
+    # Оплата: "test" — кнопка-имитация; "link" — внешние страницы оплаты
     payment_mode: str = "test"
-    payment_url: str = ""        # в ссылку можно вставить {user_id}, чтобы платёжка вернула его нам
+    guide_pay_url: str = ""      # {user_id} в ссылке заменится на ID покупательницы
+    review_pay_url: str = ""
 
     # Задержки (в часах)
-    free_engage_delay: float = 2.5
-    free_offer_delay: float = 24
-    remind_delay: float = 24
-    final_delay: float = 48
+    lesson_followup_delay: float = 0.25   # после выдачи урока → «Надеюсь, урок оказался полезным»
+    remind1_delay: float = 3
+    remind2_delay: float = 24
     upsell_delay: float = 48
 
     # Тестовый режим: все задержки считаются в минутах вместо часов
     fast_mode: bool = False
 
     def hours(self, h: float) -> float:
-        """Перевести задержку в секунды с учётом быстрого режима."""
+        """Задержка в секундах с учётом быстрого режима."""
         return h * (60 if self.fast_mode else 3600)
 
 
@@ -52,19 +50,19 @@ def load_config() -> Config:
         admin_ids=_ids(e("ADMIN_IDS", "")),
         db_path=e("DB_PATH", "data/bot.db"),
         texts_path=e("TEXTS_PATH", "texts.yaml"),
-        price=int(e("PRICE", "790")),
-        upsell_price=int(e("UPSELL_PRICE", "2000")),
-        default_funnel=e("DEFAULT_FUNNEL", "guide"),
+        guide_price=int(e("GUIDE_PRICE", e("PRICE", "790"))),
+        review_price=int(e("REVIEW_PRICE", e("UPSELL_PRICE", "2000"))),
+        lesson_video=e("LESSON_VIDEO", e("FREE_VIDEO", "")),
+        guide_file=e("GUIDE_FILE", ""),
         guide_url=e("GUIDE_URL", ""),
-        free_video=e("FREE_VIDEO", ""),
         contact_url=e("CONTACT_URL", ""),
         guide_preview=[x.strip() for x in e("GUIDE_PREVIEW", "").split(",") if x.strip()],
         payment_mode=e("PAYMENT_MODE", "test"),
-        payment_url=e("PAYMENT_URL", ""),
-        free_engage_delay=float(e("FREE_ENGAGE_DELAY_HOURS", "2.5")),
-        free_offer_delay=float(e("FREE_OFFER_DELAY_HOURS", "24")),
-        remind_delay=float(e("REMIND_DELAY_HOURS", "24")),
-        final_delay=float(e("FINAL_DELAY_HOURS", "48")),
+        guide_pay_url=e("GUIDE_PAY_URL", e("PAYMENT_URL", "")),
+        review_pay_url=e("REVIEW_PAY_URL", ""),
+        lesson_followup_delay=float(e("LESSON_FOLLOWUP_HOURS", "0.25")),
+        remind1_delay=float(e("REMIND1_HOURS", "3")),
+        remind2_delay=float(e("REMIND2_HOURS", "24")),
         upsell_delay=float(e("UPSELL_DELAY_HOURS", "48")),
         fast_mode=e("FAST_MODE", "0") in ("1", "true", "yes"),
     )

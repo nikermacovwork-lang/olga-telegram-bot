@@ -3,6 +3,7 @@ import asyncio
 import logging
 
 from aiogram import Bot, Dispatcher
+from aiogram.types import BotCommand
 
 from .config import load_config
 from .db import DB
@@ -29,6 +30,9 @@ async def sync_profile(bot: Bot, texts: dict):
             await bot.set_my_description(profile["description"].strip()[:512])
         if profile.get("short_description"):
             await bot.set_my_short_description(profile["short_description"].strip()[:120])
+        if profile.get("commands"):
+            await bot.set_my_commands([BotCommand(command=k, description=v)
+                                       for k, v in profile["commands"].items()])
     except Exception:  # noqa: BLE001 — оформление не должно мешать запуску
         log.exception("cannot update bot profile")
 
